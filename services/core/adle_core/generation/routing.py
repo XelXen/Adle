@@ -131,9 +131,16 @@ def _order(purpose: str, standings: Sequence[Standing]) -> tuple[list[Standing],
 
     chosen = first[:1]
     # Then everything else that can still be asked today, with what is resting last: a
-    # provider that failed a moment ago is still better than giving up.
+    # provider that failed a moment ago is still better than giving up. The provider kept
+    # for the pictures comes after the writers, so that it is the last to be spent on words
+    # (ADR-080).
     rest = [standing for standing in usable if standing not in chosen and not standing.spent]
-    rest.sort(key=lambda standing: standing.resting)
+    rest.sort(
+        key=lambda standing: (
+            standing.resting,
+            purpose != "scene" and "scene" in standing.first_for,
+        )
+    )
     ordered = [*chosen, *rest]
     if not ordered:
         # Every provider has used up its day. The first one says so.

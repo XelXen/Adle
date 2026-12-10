@@ -333,6 +333,7 @@ def test_two_things_on_one_side_of_the_same_thing_do_not_lie_over_each_other() -
     def beside(steps: list[Any], **more: Any) -> str:
         made = slide(
             [
+                {"id": "dot", "kind": "dot", "place": "right"},
                 {"id": "law", "kind": "math", "tex": "a = F / m"},
                 {"id": "one", "kind": "text", "text": "first", "place": {"below": "law", **more}},
                 {"id": "two", "kind": "text", "text": "second", "place": {"below": "law"}},

@@ -465,6 +465,69 @@ class Slide(InteractiveScene):
                 least = len(family)
         return best
 
+    def ends(self, a, b):
+        dx = b.get_center()[0] - a.get_center()[0]
+        dy = b.get_center()[1] - a.get_center()[1]
+        if abs(dx) * 0.6 >= abs(dy):
+            if dx >= 0:
+                return [a.get_right(), b.get_left()]
+            return [a.get_left(), b.get_right()]
+        if dy >= 0:
+            return [a.get_top(), b.get_bottom()]
+        return [a.get_bottom(), b.get_top()]
+
+    def link(self, a, b, kind, hue):
+        start = self.group(a)
+        end = self.group(b)
+        points = self.ends(start, end)
+        if kind >= 5:
+            # Out of what it starts at, to one side: a push, a pull, something leaving.
+            side = (kind - 5) % 4
+            tail = start.get_bottom()
+            way = DOWN
+            if side == 1:
+                tail = start.get_top()
+                way = UP
+            if side == 2:
+                tail = start.get_left()
+                way = LEFT
+            if side == 3:
+                tail = start.get_right()
+                way = RIGHT
+            # As long as there is room for, short of the edge of the stage.
+            room = 3.7 + tail[1]
+            if side == 1:
+                room = 3.7 - tail[1]
+            if side == 2:
+                room = 6.6 + tail[0]
+            if side == 3:
+                room = 6.6 - tail[0]
+            reach = min(1.5, max(0.5, room))
+            if kind >= 9:
+                return Line(tail + way * 0.12, tail + way * reach, color=hue)
+            return Arrow(tail + way * 0.12, tail + way * reach, buff=0, color=hue, max_tip_length_to_length_ratio=0.25, max_stroke_width_to_length_ratio=10)
+        if kind == 4:
+            # Between two words of one line: an arc over them, from top to top.
+            bend = -PI / 2.2
+            if end.get_center()[0] < start.get_center()[0]:
+                bend = PI / 2.2
+            return CurvedArrow(start.get_top() + UP * 0.08, end.get_top() + UP * 0.08, color=hue, angle=bend)
+        if kind == 1:
+            return CurvedArrow(points[0], points[1], color=hue)
+        if kind == 2:
+            return DashedLine(points[0], points[1], color=hue)
+        if kind == 3:
+            return Line(points[0], points[1], color=hue)
+        return Arrow(points[0], points[1], buff=0.12, color=hue, max_tip_length_to_length_ratio=0.25, max_stroke_width_to_length_ratio=10)
+
+    def tag(self, line, spec):
+        words = self.shown(spec, 26, self.ink)
+        start = line.get_start()
+        end = line.get_end()
+        if abs(end[0] - start[0]) >= abs(end[1] - start[1]):
+            return self.pin(words, line, UP, 0.12)
+        return self.pin(words, line, RIGHT, 0.12)
+
     def build(self):
         self.e = {}
         self.ax = {}
@@ -498,6 +561,8 @@ class Slide(InteractiveScene):
         self.put(['note'], [0.0, -1.663, 12.4, 3.473], 1)
         self.fit(self.e['passive'], 12.4, 2.977)
         self.e['passive'].move_to(self.e['active'].get_center())
+        self.e['turn'] = self.link(['active'], ['passive'], 1, self.orange)
+        self.e['turn/name'] = self.tag(self.e['turn'], [False, 'turn it round'])
         self.tidy()
 
     def step_0(self):
@@ -523,4 +588,4 @@ class Slide(InteractiveScene):
         self.audit()
         self.post_message("step", 3)
 
-# adle-slide-script: eyJlbGVtZW50cyI6W3siaWQiOiJhY3RpdmUiLCJraW5kIjoid29yZHMiLCJ0ZXh0IjoiVGhlIGNhdCBjaGFzZWQgdGhlIG1vdXNlIiwicGxhY2UiOiJ0b3AifSx7ImlkIjoicGFzc2l2ZSIsImtpbmQiOiJ3b3JkcyIsInRleHQiOiJUaGUgbW91c2Ugd2FzIGNoYXNlZCBieSB0aGUgY2F0IiwicGxhY2UiOiJ0b3AifSx7ImlkIjoibm90ZSIsImtpbmQiOiJib3giLCJ0ZXh0IjoiVGhlIG9iamVjdCBtb3ZlcyB0byB0aGUgZnJvbnQuIiwicGxhY2UiOiJib3R0b20iLCJjb2xvciI6InZpb2xldCJ9XSwic3RlcHMiOltbeyJzaG93IjoiYWN0aXZlIn1dLFt7ImhpZ2hsaWdodCI6WyJhY3RpdmUubW91c2UiLCJhY3RpdmUuY2F0Il19XSxbeyJ0cmFuc2Zvcm0iOiJhY3RpdmUiLCJpbnRvIjoicGFzc2l2ZSJ9XSxbeyJzaG93Ijoibm90ZSJ9XV19
+# adle-slide-script: eyJlbGVtZW50cyI6W3siaWQiOiJhY3RpdmUiLCJraW5kIjoid29yZHMiLCJ0ZXh0IjoiVGhlIGNhdCBjaGFzZWQgdGhlIG1vdXNlIiwicGxhY2UiOiJ0b3AifSx7ImlkIjoicGFzc2l2ZSIsImtpbmQiOiJ3b3JkcyIsInRleHQiOiJUaGUgbW91c2Ugd2FzIGNoYXNlZCBieSB0aGUgY2F0IiwicGxhY2UiOiJ0b3AifSx7ImlkIjoidHVybiIsImtpbmQiOiJhcnJvdyIsImZyb20iOiJhY3RpdmUiLCJ0byI6InBhc3NpdmUiLCJjdXJ2ZWQiOnRydWUsImxhYmVsIjoidHVybiBpdCByb3VuZCIsImNvbG9yIjoib3JhbmdlIn0seyJpZCI6Im5vdGUiLCJraW5kIjoiYm94IiwidGV4dCI6IlRoZSBvYmplY3QgbW92ZXMgdG8gdGhlIGZyb250LiIsInBsYWNlIjoiYm90dG9tIiwiY29sb3IiOiJ2aW9sZXQifV0sInN0ZXBzIjpbW3sic2hvdyI6ImFjdGl2ZSJ9XSxbeyJoaWdobGlnaHQiOlsiYWN0aXZlLm1vdXNlIiwiYWN0aXZlLmNhdCJdfV0sW3sidHJhbnNmb3JtIjoiYWN0aXZlIiwiaW50byI6InBhc3NpdmUifV0sW3sic2hvdyI6Im5vdGUifV1dfQ==

@@ -711,6 +711,10 @@ _LINKS = frozenset({"arrow", "line", "brace", "outline", "vector", "curve"})
 _THEORY = frozenset({"math", "box"})
 #: Kinds that show a case: a picture, a count, a sentence.
 _CASES = frozenset(KINDS) - _THEORY - {"text", "label", "param"} - _LINKS
+#: Kinds that are a drawing of something and not words: a slide has at least one (ADR-080).
+#: A part whose stage holds only words and formulas is not a picture, and is not shown as
+#: one: its part is said in words, or drawn as a figure.
+_DRAWN = frozenset(KINDS) - {"text", "math", "box", "words", "label", "param"}
 #: Kinds that can come out of the picture ("show" with "from"): one thing, shown whole.
 _ARRIVING = frozenset({"math", "text", "box", "number", "words"})
 #: Words a sentence shares with another that say nothing of their own, and terms of a
@@ -4946,6 +4950,9 @@ def compile_slide(raw: object, seconds: Sequence[float] | None = None) -> Compil
     compiler.settle()
     if not [name for name in compiler.order if compiler.elements[name].kind in _PLACED]:
         raise SlideError(["nothing on the slide could be drawn", *compiler.left_out[:4]])
+    if not [name for name in compiler.order if compiler.elements[name].kind in _DRAWN]:
+        # Never a stage of words alone (ADR-080): something is drawn on every slide.
+        raise SlideError(["a slide needs a drawing, not only words", *compiler.left_out[:4]])
     compiler.plan(raw.get("steps"))
     if not any(compiler.steps):
         compiler.plan(None)

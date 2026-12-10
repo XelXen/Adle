@@ -55,6 +55,7 @@ ENDPOINTS_ENV = "ADLE_PROVIDER_ENDPOINTS"
 DEFAULT_BASE_URL = "https://aihubmix.com/v1"
 DEFAULT_MODEL = "coding-kimi-k3-free"
 NVIDIA_BASE_URL = "https://integrate.api.nvidia.com/v1"
+GROQ_BASE_URL = "https://api.groq.com/openai/v1"
 
 _LOOPBACK_HOSTS = frozenset({"127.0.0.1", "localhost", "::1"})
 
@@ -112,6 +113,16 @@ class ModelSpec:
 
 AIHUBMIX_MODEL = ModelSpec(
     id=DEFAULT_MODEL, name="Coding Kimi K3 (free)", usage_option=True, json_mode=True
+)
+
+#: Groq's model (ADR-080). A small model on an engine made to answer at once, so it is
+#: asked first for what the learner waits on: a question, a list of concepts, a lesson.
+#: Its reference lists ``stream_options`` and ``response_format``, and no pictures.
+GROQ_MODEL = ModelSpec(
+    id="qwen/qwen3.8-27b",
+    name="Qwen 3.8 27B",
+    usage_option=True,
+    json_mode=True,
 )
 
 #: NVIDIA's models (ADR-021, ADR-039). Each entry follows that model's page under
@@ -368,6 +379,30 @@ NVIDIA = ProviderConfig(
 )
 
 
+#: Groq's free allowance for that model (ADR-080): roomy a minute and a day, with a
+#: bound on tokens a day and no day past the minute. Several answers at once: the engine
+#: is made to answer several requests together, and each is quick.
+GROQ_LIMITS = QuotaLimits(requests_per_minute=25, requests_per_day=1_000, tokens_per_day=5_000_000)
+GROQ_AT_ONCE = 2
+
+GROQ = ProviderConfig(
+    provider_id="groq",
+    display_name="Groq",
+    base_url=GROQ_BASE_URL,
+    models=(GROQ_MODEL,),
+    # Writes what NVIDIA writes, and is asked first for it: it answers soonest. Pictures
+    # stay with AIHubMix, and what a model must see (a page, a storyboard) with NVIDIA.
+    first_for=frozenset({"ask", "curriculum", "lesson", "check"}),
+    limits=GROQ_LIMITS,
+    limits_published=True,
+    at_once=GROQ_AT_ONCE,
+    typical=TypicalSeconds(
+        lesson=45, scene=40, curriculum=12, ask=6, check=5, film=150, storyboard=60
+    ),
+    total_timeout_seconds=600.0,
+)
+
+
 @dataclass(frozen=True, slots=True)
 class ProviderCatalogue:
     """The providers this installation can use.
@@ -376,7 +411,10 @@ class ProviderCatalogue:
     (ADR-023). Nothing else decides.
     """
 
-    providers: tuple[ProviderConfig, ...] = (AIHUBMIX, NVIDIA)
+    #: In the order they are offered, and asked after one another when the learner lets
+    #: Adle choose and the one meant for a request cannot answer: Groq, then NVIDIA NIM
+    #: (ADR-080), with the provider kept for the pictures last.
+    providers: tuple[ProviderConfig, ...] = (AIHUBMIX, GROQ, NVIDIA)
 
     def __post_init__(self) -> None:
         ids = [provider.provider_id for provider in self.providers]

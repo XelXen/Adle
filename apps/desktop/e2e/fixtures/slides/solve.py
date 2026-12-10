@@ -465,6 +465,54 @@ class Slide(InteractiveScene):
                 least = len(family)
         return best
 
+    def plot(self, axes, index, a, b, hue, pieces):
+        p = self.amount.get_value()
+        if pieces:
+            return axes.plot(lambda x: self.value(index, x, p), x_range=[a, b, (b - a) / 400], color=hue, use_smoothing=False)
+        return axes.plot(lambda x: self.value(index, x, p), x_range=[a, b], color=hue)
+
+    def make_curve(self, key, axes, index, a, b, hue, pieces, follows):
+        if follows:
+            self.e[key] = always_redraw(lambda: self.plot(axes, index, a, b, hue, pieces))
+            self.followers.append(key)
+        else:
+            self.e[key] = self.plot(axes, index, a, b, hue, pieces)
+
+    def spot(self, on, index, x, a, b):
+        if index < 0:
+            return self.e[on].n2p(x)
+        if x < a:
+            x = a
+        if x > b:
+            x = b
+        return self.ax[on].c2p(x, self.value(index, x, self.amount.get_value()))
+
+    def marker(self, key, on, index, tracker, a, b, name, hue):
+        dot = Dot(color=hue, radius=0.1).move_to(self.spot(on, index, tracker.get_value(), a, b))
+        if name:
+            label = self.keep_clear(key, self.shown(name, 26, self.ink), dot, UP + RIGHT, 0.1)
+            return VGroup(dot, label)
+        return VGroup(dot)
+
+    def make_point(self, key, on, index, x, a, b, name, hue):
+        tracker = self.amount
+        if x is not None:
+            tracker = ValueTracker(x)
+        self.trackers[key] = tracker
+        self.e[key] = always_redraw(lambda: self.marker(key, on, index, tracker, a, b, name, hue))
+        self.followers.append(key)
+
+    def make_number_line(self, key, xr, length, ticks, name):
+        line = NumberLine(x_range=xr, length=length, include_numbers=False, color=self.muted)
+        marks = VGroup()
+        for tick in ticks:
+            marks.add(MathTex(tick[1], font_size=36, color=self.muted).next_to(line.n2p(tick[0]), DOWN, buff=0.2))
+        if name:
+            marks.add(self.pin(self.shown(name, 28, self.ink), line, RIGHT, 0.3))
+        self.e[key + "/body"] = line
+        self.e[key + "/frame"] = marks
+        self.e[key] = VGroup(line, marks)
+
     def build(self):
         self.e = {}
         self.ax = {}
@@ -477,20 +525,24 @@ class Slide(InteractiveScene):
         self.sides = {}
         self.amount = ValueTracker(0.0)
         self.e['eq'] = MathTex(*['2x', '+', '3', '=', '11'], font_size=66, color=self.ink)
+        self.make_number_line('line', [0.0, 12.0, 2.0], 11.4, [[0.0, '0'], [2.0, '2'], [4.0, '4'], [6.0, '6'], [8.0, '8'], [10.0, '10'], [12.0, '12']], None)
         self.e['how'] = self.lines([[False, 'Undo each step, on both sides.']], 34, self.ink)
-        self.put(['eq'], [0.0, 1.577, 12.4, 3.646], 1)
-        self.put(['how'], [0.0, -1.998, 12.4, 2.804], 1)
+        self.put(['eq'], [0.0, -0.33, 12.4, 2.143], 1)
+        self.put(['line'], [0.0, 2.246, 12.4, 2.308], 1)
+        self.put(['how'], [0.0, -2.576, 12.4, 1.649], 1)
+        self.make_point('answer', 'line/body', -1, 4.0, 0.0, 12.0, [True, 'x'], self.green)
         self.tidy()
 
     def step_0(self):
         self.build()
-        self.play(Write(self.e['eq']), run_time=1.32)
+        self.play(LaggedStart(Create(self.e['line/body']), FadeIn(self.e['line/frame']), lag_ratio=0.3), run_time=1.14)
         self.audit()
         self.post_message("step", 0)
 
     def step_1(self):
+        self.play(Write(self.e['eq']), run_time=1.32)
         fresh = MathTex(*['2x', '=', '8'], font_size=66, color=self.ink)
-        self.fit(fresh, 12.4, 3.646)
+        self.fit(fresh, 12.4, 2.143)
         fresh.move_to(self.e['eq'].get_center())
         self.play(TransformMatchingTex(self.e['eq'], fresh), run_time=1.4)
         self.e['eq'] = fresh
@@ -500,10 +552,11 @@ class Slide(InteractiveScene):
 
     def step_2(self):
         fresh = MathTex(*['x', '=', '4'], font_size=66, color=self.ink)
-        self.fit(fresh, 12.4, 3.646)
+        self.fit(fresh, 12.4, 2.143)
         fresh.move_to(self.e['eq'].get_center())
         self.play(TransformMatchingTex(self.e['eq'], fresh), run_time=1.4)
         self.e['eq'] = fresh
+        self.play(FadeIn(self.e['answer']), run_time=1.02)
         self.audit()
         self.post_message("step", 2)
 
@@ -513,4 +566,4 @@ class Slide(InteractiveScene):
         self.audit()
         self.post_message("step", 3)
 
-# adle-slide-script: eyJlbGVtZW50cyI6W3siaWQiOiJlcSIsImtpbmQiOiJtYXRoIiwidGV4IjoiMnggKyAzID0gMTEiLCJwbGFjZSI6ImNlbnRlciIsInNpemUiOiJsYXJnZSJ9LHsiaWQiOiJob3ciLCJraW5kIjoidGV4dCIsInRleHQiOiJVbmRvIGVhY2ggc3RlcCwgb24gYm90aCBzaWRlcy4iLCJwbGFjZSI6ImJvdHRvbSJ9XSwic3RlcHMiOltbeyJzaG93IjoiZXEifV0sW3sic2V0IjoiZXEiLCJ0byI6IjJ4ID0gOCJ9LHsic2hvdyI6ImhvdyJ9XSxbeyJzZXQiOiJlcSIsInRvIjoieCA9IDQifV0sW3siaGlnaGxpZ2h0IjoiZXEifSx7ImhpZGUiOiJob3cifV1dfQ==
+# adle-slide-script: eyJlbGVtZW50cyI6W3siaWQiOiJlcSIsImtpbmQiOiJtYXRoIiwidGV4IjoiMnggKyAzID0gMTEiLCJwbGFjZSI6ImNlbnRlciIsInNpemUiOiJsYXJnZSJ9LHsiaWQiOiJsaW5lIiwia2luZCI6Im51bWJlcl9saW5lIiwieCI6WzAsMTJdLCJwbGFjZSI6InRvcCJ9LHsiaWQiOiJhbnN3ZXIiLCJraW5kIjoicG9pbnQiLCJvbiI6ImxpbmUiLCJ4Ijo0LCJsYWJlbCI6IngiLCJjb2xvciI6ImdyZWVuIn0seyJpZCI6ImhvdyIsImtpbmQiOiJ0ZXh0IiwidGV4dCI6IlVuZG8gZWFjaCBzdGVwLCBvbiBib3RoIHNpZGVzLiIsInBsYWNlIjoiYm90dG9tIn1dLCJzdGVwcyI6W1t7InNob3ciOlsiZXEiLCJsaW5lIl19XSxbeyJzZXQiOiJlcSIsInRvIjoiMnggPSA4In0seyJzaG93IjoiaG93In1dLFt7InNldCI6ImVxIiwidG8iOiJ4ID0gNCJ9LHsic2hvdyI6ImFuc3dlciJ9XSxbeyJoaWdobGlnaHQiOiJlcSJ9LHsiaGlkZSI6ImhvdyJ9XV19

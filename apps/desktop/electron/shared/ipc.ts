@@ -124,7 +124,7 @@ export interface CoreInvokeParams {
  * The providers Adle keeps a key for. The core says which of them this installation
  * offers (`provider.status`); a name that is not in this list is refused by the main process.
  */
-export const PROVIDER_IDS = ['aihubmix', 'nvidia', 'custom'] as const;
+export const PROVIDER_IDS = ['aihubmix', 'groq', 'nvidia', 'custom'] as const;
 export type ProviderId = (typeof PROVIDER_IDS)[number];
 
 /**
@@ -293,6 +293,7 @@ export const EXTERNAL_LINKS = {
   aihubmixKeys: 'https://aihubmix.com/token',
   aihubmixModel: 'https://aihubmix.com/model/coding-kimi-k3-free',
   nvidiaKeys: 'https://build.nvidia.com/settings/api-keys',
+  groqKeys: 'https://console.groq.com/keys',
   wanim: 'https://wanim.org/',
   /** Where Adle's own source is: what its licence says a learner is owed. */
   source: 'https://github.com/XelXen/Adle',

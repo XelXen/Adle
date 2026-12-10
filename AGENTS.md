@@ -105,8 +105,12 @@ is built from it, and an alpha or a stable version is published from a release c
   computer one way only: in a settings file the learner saves, locked with a password
   they chose, written and read by the main process (ADR-064). Never in the clear, never
   through the page, and named by its provider, never by an address.
-- There are two providers. The learner chooses one, or "automatic": every provider they have
-  given a key to, each for what it is good at (ADR-021, ADR-023, ADR-039). Within a provider
+- There are three providers (ADR-080): Groq, NVIDIA NIM and AIHubMix. The learner chooses
+  one, or "automatic": every provider they have given a key to, each for what it is good
+  at (ADR-021, ADR-023, ADR-039). Under automatic, Groq writes what is waited on (a
+  question, a list of concepts, a lesson), NVIDIA NIM is right behind it and writes a
+  film, a page read from a picture and a storyboard, and AIHubMix is kept for the
+  pictures. Within a provider
   each kind of request has its own order of models, measured, not guessed. Nothing else changes that
   choice. With one provider chosen, no failure, missing key, or used-up quota moves a request
   to another. With automatic, a request may go on to the next provider in the plan, and only
@@ -202,6 +206,10 @@ is built from it, and an alpha or a stable version is published from a release c
   (ADR-028), and few (ADR-036): a
   sentence stays where the learner has to act on it or decide by it. Nothing about the
   app's own workings; what a request sends is one press away, not beside every button.
+- A slide always has a drawing (ADR-080): a shape, a dot, a set, a grid, a table, a
+  chart, an axes, a number line, a vessel, a molecule, a timeline, nodes, code or a
+  line. A stage of words and formulas alone is refused by `compile_slide`, and the
+  writer is told so; a part whose script holds no drawing keeps its figure or its words.
 - A lesson is a slideshow (ADR-049): every part that teaches has a slide, and the slide
   takes a step when the narration reaches the words its script marked. Teach by intuition
   and example first: the picture before the symbol, each symbol in the color of what it
@@ -246,11 +254,12 @@ is built from it, and an alpha or a stable version is published from a release c
   contrast in all 360 hues. Pictures and the lesson's screen look the same in every theme.
 
 **Model quota** (AIHubMix `coding-kimi-k3-free`: 5 requests/min, 100/day, 1M tokens/day per
-account. NVIDIA NIM: 40 requests/min and no daily limit. Adle keeps to each one's own, ADR-068)
+account. Groq `qwen/qwen3.8-27b`: 25 requests/min, 1000/day, 5M tokens/day. NVIDIA NIM: 40
+requests/min and no daily limit. Adle keeps to each one's own, ADR-068, ADR-080)
 
 - Tests never call a real provider; use the fake server.
 - One request in flight at AIHubMix, at most 5/minute there; up to 6 at once at NVIDIA, at
-  most 40/minute (ADR-068). Where the provider takes several, a film writes as many chapters
+  most 40/minute (ADR-068); up to 2 at once at Groq, at most 25/minute (ADR-080). Where the provider takes several, a film writes as many chapters
   at once as it takes requests but one, which stays free for the learner, and 5 at most
   (ADR-077), a file reads up to 4 pages at once, a lesson's model-written pictures are drawn
   up to 3 at once, and up to 2 of its slides are mended at once (ADR-073). When trying a

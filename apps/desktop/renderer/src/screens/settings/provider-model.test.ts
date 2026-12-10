@@ -38,13 +38,15 @@ describe('modelOrder', () => {
 
 describe('keyPage', () => {
   it('knows a page for each provider Adle ships with, and each is one it may open', () => {
-    for (const id of ['aihubmix', 'nvidia']) {
+    for (const id of ['aihubmix', 'groq', 'nvidia']) {
       const page = keyPage(id);
       expect(page).not.toBeNull();
       expect(Object.hasOwn(EXTERNAL_LINKS, page!.link)).toBe(true);
     }
     expect(keyPage('nvidia')?.label).toBe('Get a key from NVIDIA');
     expect(EXTERNAL_LINKS[keyPage('nvidia')!.link]).toMatch(/^https:\/\/build\.nvidia\.com\//);
+    expect(keyPage('groq')?.label).toBe('Get a key from Groq');
+    expect(EXTERNAL_LINKS[keyPage('groq')!.link]).toMatch(/^https:\/\/console\.groq\.com\//);
   });
 
   it("offers nothing for a developer's own endpoint", () => {

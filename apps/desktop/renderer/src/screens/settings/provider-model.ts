@@ -32,6 +32,8 @@ export function keyPage(providerId: string): { link: ExternalLinkId; label: stri
       return { link: 'aihubmixKeys', label: 'Get a key from AIHubMix' };
     case 'nvidia':
       return { link: 'nvidiaKeys', label: 'Get a key from NVIDIA' };
+    case 'groq':
+      return { link: 'groqKeys', label: 'Get a key from Groq' };
     default:
       return null;
   }

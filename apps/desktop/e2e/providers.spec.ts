@@ -168,6 +168,7 @@ test.describe('the AI providers', () => {
     ]);
     expect(await keyStates(page)).toEqual({
       aihubmix: { stored: true, hint: '4Wd1' },
+      groq: { stored: false, hint: null },
       nvidia: { stored: true, hint: 'Lp2k' },
     });
     // Having keys for both and using one is a choice; the other way is offered, not taken.
@@ -262,6 +263,7 @@ test.describe('the AI providers', () => {
         provider_id: 'nvidia',
         providers: [
           { provider_id: 'aihubmix', key_configured: true },
+          { provider_id: 'groq', key_configured: false },
           { provider_id: 'nvidia', key_configured: true },
         ],
       });
@@ -437,6 +439,7 @@ test.describe('the AI providers', () => {
         selection: 'auto',
         providers: [
           { provider_id: 'aihubmix', key_configured: true },
+          { provider_id: 'groq', key_configured: false },
           { provider_id: 'nvidia', key_configured: true },
         ],
       });
@@ -471,7 +474,11 @@ test.describe('the AI providers', () => {
     await expect
       .poll(async () => providerStatus(moved.page))
       .toMatchObject({
-        providers: [{ provider_id: 'aihubmix' }, { provider_id: 'nvidia', key_configured: false }],
+        providers: [
+          { provider_id: 'aihubmix' },
+          { provider_id: 'groq', key_configured: false },
+          { provider_id: 'nvidia', key_configured: false },
+        ],
       });
     expect(await keyStates(moved.page)).toMatchObject({ nvidia: { stored: false, hint: null } });
     await moved.page.getByRole('button', { name: 'Settings' }).click();
@@ -483,7 +490,11 @@ test.describe('the AI providers', () => {
     await expect
       .poll(async () => providerStatus(back.page))
       .toMatchObject({
-        providers: [{ provider_id: 'aihubmix' }, { provider_id: 'nvidia', key_configured: true }],
+        providers: [
+          { provider_id: 'aihubmix' },
+          { provider_id: 'groq', key_configured: false },
+          { provider_id: 'nvidia', key_configured: true },
+        ],
       });
     expect(await keyStates(back.page)).toMatchObject({ nvidia: { stored: true, hint: 'Lp2k' } });
     await back.close();
@@ -542,6 +553,7 @@ test.describe('the AI providers', () => {
     expect((await providerStatus(page)).selection).toBe('auto');
     expect(await keyStates(page)).toEqual({
       aihubmix: { stored: false, hint: null },
+      groq: { stored: false, hint: null },
       nvidia: { stored: true, hint: 'Lp2k' },
     });
     await page.evaluate(() => window.adle!.provider.clearApiKey('nvidia'));

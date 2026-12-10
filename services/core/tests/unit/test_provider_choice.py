@@ -28,6 +28,8 @@ from adle_core.generation.provider import (
     AIHUBMIX,
     BASE_URL_ENV,
     ENDPOINTS_ENV,
+    GROQ,
+    GROQ_LIMITS,
     MODEL_ENV,
     NVIDIA,
     NVIDIA_LIMITS,
@@ -156,12 +158,33 @@ def rows(services: Services) -> list[ModelUsage]:
 # -- which providers there are ---------------------------------------------------------
 
 
-def test_two_providers_are_offered_and_the_first_is_used_until_another_is_chosen() -> None:
+def test_three_providers_are_offered_and_the_first_is_used_until_another_is_chosen() -> None:
     catalogue = ProviderCatalogue.from_environment({})
-    assert [provider.provider_id for provider in catalogue.providers] == ["aihubmix", "nvidia"]
+    assert [provider.provider_id for provider in catalogue.providers] == [
+        "aihubmix",
+        "groq",
+        "nvidia",
+    ]
     assert catalogue.default.provider_id == "aihubmix"
+    assert catalogue.get("groq") is GROQ
     assert catalogue.get("nvidia") is NVIDIA
     assert catalogue.get("somewhere-else") is None
+
+
+def test_groq_answers_what_the_learner_waits_for_with_one_model_and_sees_no_pictures() -> None:
+    # ADR-080: a small model on a quick engine, asked first for a question, a list of
+    # concepts and a lesson; a page of pictures and a film's storyboard stay with NVIDIA.
+    assert GROQ.base_url == "https://api.groq.com/openai/v1"
+    assert [model.id for model in GROQ.models] == ["qwen/qwen3.8-27b"]
+    assert GROQ.first_for == frozenset({"ask", "curriculum", "lesson", "check"})
+    assert GROQ.serves("lesson")
+    assert not GROQ.serves("read")
+    assert GROQ.models_for("read") == ()
+    assert not GROQ.serves("storyboard")
+    # Its own allowance: a minute, a day and tokens, counted alone.
+    assert (GROQ_LIMITS.requests_per_minute, GROQ_LIMITS.requests_per_day) == (25, 1_000)
+    assert GROQ_LIMITS.tokens_per_day == 5_000_000
+    assert (GROQ.limits_published, GROQ.at_once) == (True, 2)
 
 
 def test_each_kind_of_request_goes_to_the_nvidia_model_measured_to_do_it_best() -> None:
@@ -211,8 +234,9 @@ def test_known_providers_can_be_moved_and_then_say_where_they_are() -> None:
     catalogue = ProviderCatalogue.from_environment(
         {ENDPOINTS_ENV: json.dumps({"nvidia": "http://127.0.0.1:9100/v1/"})}
     )
-    aihubmix, nvidia = catalogue.providers
+    aihubmix, groq, nvidia = catalogue.providers
     assert aihubmix is AIHUBMIX
+    assert groq is GROQ
     assert nvidia.provider_id == "nvidia"
     assert nvidia.base_url == "http://127.0.0.1:9100/v1"
     # Never silently somewhere else: the name carries the address.
@@ -875,13 +899,18 @@ def test_the_interface_is_told_every_provider_and_what_was_chosen(client: TestCl
     assert [
         (choice["provider_id"], choice["selected"], choice["key_configured"])
         for choice in status["providers"]
-    ] == [("aihubmix", False, False), ("nvidia", False, False)]
+    ] == [
+        ("aihubmix", False, False),
+        ("groq", False, False),
+        ("nvidia", False, False),
+    ]
     assert choose(client, "aihubmix").status_code == 204
     assert [choice["selected"] for choice in client.get("/v1/provider").json()["providers"]] == [
         True,
         False,
+        False,
     ]
-    nvidia = status["providers"][1]
+    nvidia = status["providers"][2]
     assert nvidia["display_name"] == "NVIDIA NIM"
     assert nvidia["base_url"] == "https://integrate.api.nvidia.com/v1"
     assert [model["id"] for model in nvidia["models"]] == [model.id for model in NVIDIA.models]
@@ -906,7 +935,11 @@ def test_choosing_a_provider_changes_what_is_in_use_and_nothing_else(client: Tes
     assert [
         (choice["provider_id"], choice["selected"], choice["key_configured"])
         for choice in status["providers"]
-    ] == [("aihubmix", False, True), ("nvidia", True, False)]
+    ] == [
+        ("aihubmix", False, True),
+        ("groq", False, False),
+        ("nvidia", True, False),
+    ]
     usage = client.get("/v1/provider/usage").json()
     assert (usage["provider_id"], usage["limits_published"]) == ("nvidia", True)
     # It takes several requests at once (ADR-068). Its limits here are the tests' own.
@@ -950,16 +983,16 @@ def test_keys_are_handed_over_and_taken_back_one_provider_at_a_time(client: Test
         "/v1/provider/credential", json={"api_key": NVIDIA_KEY, "provider_id": "nvidia"}
     )
     assert put.status_code == 204
-    assert configured() == {"aihubmix": False, "nvidia": True}
+    assert configured() == {"aihubmix": False, "groq": False, "nvidia": True}
     # With no provider named, the key is for the first provider there is.
     assert client.put("/v1/provider/credential", json={"api_key": AIHUBMIX_KEY}).status_code == 204
-    assert configured() == {"aihubmix": True, "nvidia": True}
+    assert configured() == {"aihubmix": True, "groq": False, "nvidia": True}
 
     assert (
         client.delete("/v1/provider/credential", params={"provider_id": "nvidia"}).status_code
         == 204
     )
-    assert configured() == {"aihubmix": True, "nvidia": False}
+    assert configured() == {"aihubmix": True, "groq": False, "nvidia": False}
 
     # A key for a provider Adle does not know is not held for anyone.
     unknown = client.put(
@@ -970,7 +1003,7 @@ def test_keys_are_handed_over_and_taken_back_one_provider_at_a_time(client: Test
         client.delete("/v1/provider/credential", params={"provider_id": "openai"}).status_code
         == 404
     )
-    assert configured() == {"aihubmix": True, "nvidia": False}
+    assert configured() == {"aihubmix": True, "groq": False, "nvidia": False}
     assert NVIDIA_KEY not in client.get("/v1/provider").text
 
 

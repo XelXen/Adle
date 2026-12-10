@@ -156,6 +156,10 @@ Adle draws it. {"elements": [...], "steps": [[...], ...], "description": "..."}
 "description" says what the picture shows, in two to four sentences, for someone who
 cannot see it (may contain $math$).
 
+Something is drawn on every visual, at every step: a shape, a dot, a set, a grid, a table,
+a chart, an axes with a curve, a number line, a vessel, a molecule, a timeline, nodes or
+code. A stage holding only words and formulas is not a visual, and Adle does not draw it.
+
 Each element has "id" (letters, digits and _), "kind", and as it needs:
 "place": "center", "left", "right", "top", "bottom", "top left", "top right", "bottom
 left", "bottom right", or beside another element: {"below": "id"}, {"above": "id"},

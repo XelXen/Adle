@@ -86,6 +86,7 @@ def test_a_timeline_of_one_event_or_of_too_many_is_left_out() -> None:
         {
             "elements": [
                 {"id": "note", "kind": "text", "text": "One date is not a line."},
+                {"id": "dot", "kind": "dot"},
                 {"id": "one", "kind": "timeline", "events": [["1957", "Sputnik"]]},
                 {"id": "many", "kind": "timeline", "events": [[str(y), "x"] for y in range(9)]},
             ]
@@ -333,6 +334,7 @@ def test_a_molecule_with_no_atoms_or_too_many_is_left_out() -> None:
         {
             "elements": [
                 {"id": "note", "kind": "text", "text": "Nothing to join."},
+                {"id": "dot", "kind": "dot"},
                 {"id": "none", "kind": "molecule", "atoms": []},
                 {"id": "many", "kind": "molecule", "atoms": ["C"] * 13},
             ]
@@ -428,6 +430,7 @@ def test_code_with_no_line_is_left_out() -> None:
         {
             "elements": [
                 {"id": "note", "kind": "text", "text": "No code yet."},
+                {"id": "dot", "kind": "dot"},
                 {"id": "none", "kind": "code", "lines": ["", "   "]},
                 {"id": "odd", "kind": "code", "lines": 7},
             ]

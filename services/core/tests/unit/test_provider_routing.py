@@ -116,6 +116,21 @@ def test_a_provider_with_nothing_left_today_is_not_in_the_plan_while_another_is(
     assert found.reason == "AIHubMix has no allowance left today."
 
 
+def test_the_quick_writer_is_first_nvidia_right_behind_it_and_the_pictures_last() -> None:
+    quick = Standing(
+        provider_id="groq",
+        name="Groq",
+        has_key=True,
+        first_for=frozenset({"ask", "curriculum", "lesson", "check"}),
+    )
+    found = plan("lesson", AUTOMATIC, [coder(), quick, writer()])
+    assert found.provider_ids == ("groq", "nvidia", "aihubmix")
+    assert found.reason == "Groq writes this, and AIHubMix is kept for the pictures."
+    # Its own request for a picture keeps AIHubMix first, and changes nothing else.
+    scene = plan("scene", AUTOMATIC, [coder(), quick, writer()])
+    assert scene.provider_ids == ("aihubmix", "groq", "nvidia")
+
+
 def test_a_provider_that_just_failed_is_asked_second_not_dropped() -> None:
     found = plan("scene", AUTOMATIC, [coder(resting=True), writer()])
     assert found.provider_ids == ("nvidia", "aihubmix")
@@ -582,14 +597,14 @@ def test_the_interface_is_told_where_each_kind_of_request_would_go(client: TestC
     before = client.get("/v1/provider").json()
     assert (before["selection"], before["key_configured"]) == ("auto", False)
     assert before["routes"]["lesson"]["sentence"] == "AIHubMix"
-    assert [choice["in_use"] for choice in before["providers"]] == [False, False]
+    assert [choice["in_use"] for choice in before["providers"]] == [False, False, False]
 
     give_keys(client, "nvidia")
     one = client.get("/v1/provider").json()
     # One key: automatic is simply that provider.
     assert one["key_configured"] is True
     assert (one["provider_id"], one["routes"]["ask"]["sentence"]) == ("nvidia", "NVIDIA NIM")
-    assert [choice["in_use"] for choice in one["providers"]] == [False, True]
+    assert [choice["in_use"] for choice in one["providers"]] == [False, False, True]
 
     give_keys(client, "aihubmix")
     both = client.get("/v1/provider").json()
@@ -608,6 +623,8 @@ def test_the_interface_is_told_where_each_kind_of_request_would_go(client: TestC
     assert both["routes"]["lesson"]["wait_seconds"] > both["routes"]["ask"]["wait_seconds"]
     assert [(choice["in_use"], choice["first_for"]) for choice in both["providers"]] == [
         (True, ["scene"]),
+        # Groq has no key here, so nothing goes to it yet (ADR-080).
+        (False, ["ask", "check", "curriculum", "lesson"]),
         (True, ["ask", "check", "curriculum", "film", "lesson", "read", "storyboard"]),
     ]
     # A film's chapters go to NVIDIA, whose model for code writes them, and AIHubMix's small
@@ -626,9 +643,10 @@ def test_the_interface_is_told_where_each_kind_of_request_would_go(client: TestC
         "Nemotron 3.5 Super",
     )
     assert storyboard["wait_seconds"] > both["routes"]["ask"]["wait_seconds"]
-    assert [choice["reads_pictures"] for choice in both["providers"]] == [False, True]
+    assert [choice["reads_pictures"] for choice in both["providers"]] == [False, False, True]
     assert [choice["usage"]["provider_id"] for choice in both["providers"]] == [
         "aihubmix",
+        "groq",
         "nvidia",
     ]
 
@@ -636,7 +654,7 @@ def test_the_interface_is_told_where_each_kind_of_request_would_go(client: TestC
     alone = client.get("/v1/provider").json()
     assert alone["routes"]["ask"]["sentence"] == "NVIDIA NIM"
     assert alone["routes"]["ask"]["reason"] == ""
-    assert [choice["in_use"] for choice in alone["providers"]] == [False, True]
+    assert [choice["in_use"] for choice in alone["providers"]] == [False, False, True]
     # With NVIDIA alone it draws the pictures too, with its model for code.
     assert alone["routes"]["scene"]["sentence"] == "NVIDIA NIM"
     assert alone["routes"]["scene"]["model_name"] == "Kimi K3.1 Pro"

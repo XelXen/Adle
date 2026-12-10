@@ -86,7 +86,10 @@ AXIOMS: tuple[Axiom, ...] = (
         "as you speak, and most of its steps change what is already on the stage rather "
         "than add something new. 3 to 6 steps in a visual, four to eight elements on the "
         "stage. Words on the stage are short, labels rather than paragraphs: the narration "
-        "says the rest.",
+        "says the rest. Something is drawn on it: a shape, a set, a count, a chart, an "
+        "axes with a curve, a number line, a vessel, a molecule, a timeline, nodes or "
+        "code. A stage of words and formulas alone is not a picture, and Adle does not "
+        "draw one.",
     ),
     Axiom(
         "child_could_follow",

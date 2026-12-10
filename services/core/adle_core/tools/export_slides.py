@@ -127,6 +127,8 @@ EXAMPLES: dict[str, dict[str, Any]] = {
         "elements": [
             {"id": "active", "kind": "words", "text": "The cat chased the mouse", "place": "top"},
             {"id": "passive", "kind": "words", "text": "The mouse was chased by the cat", "place": "top"},
+            {"id": "turn", "kind": "arrow", "from": "active", "to": "passive", "curved": True,
+             "label": "turn it round", "color": "orange"},
             {"id": "note", "kind": "box", "text": "The object moves to the front.", "place": "bottom", "color": "violet"},
         ],
         "steps": [
@@ -195,12 +197,14 @@ EXAMPLES: dict[str, dict[str, Any]] = {
     "solve": {
         "elements": [
             {"id": "eq", "kind": "math", "tex": "2x + 3 = 11", "place": "center", "size": "large"},
+            {"id": "line", "kind": "number_line", "x": [0, 12], "place": "top"},
+            {"id": "answer", "kind": "point", "on": "line", "x": 4, "label": "x", "color": "green"},
             {"id": "how", "kind": "text", "text": "Undo each step, on both sides.", "place": "bottom"},
         ],
         "steps": [
-            [{"show": "eq"}],
+            [{"show": ["eq", "line"]}],
             [{"set": "eq", "to": "2x = 8"}, {"show": "how"}],
-            [{"set": "eq", "to": "x = 4"}],
+            [{"set": "eq", "to": "x = 4"}, {"show": "answer"}],
             [{"highlight": "eq"}, {"hide": "how"}],
         ],
     },
@@ -286,6 +290,7 @@ EXAMPLES: dict[str, dict[str, Any]] = {
         "elements": [
             {"id": "active", "kind": "words", "place": "top", "text": "The dog chased the ball.", "color": "blue"},
             {"id": "passive", "kind": "words", "place": {"below": "active"}, "text": "The ball was chased by the dog.", "color": "green"},
+            {"id": "turn", "kind": "arrow", "from": "active", "to": "passive", "curved": True, "label": "passive"},
             {"id": "first", "kind": "math", "place": "bottom", "tex": "2x + 3 = 7"},
             {"id": "next", "kind": "math", "place": {"below": "first"}, "tex": "2x = 4"},
         ],

@@ -31,6 +31,7 @@ test.describe('configuring the AI provider', () => {
     // It is the key of the provider in use, and of no other.
     expect(keyState).toEqual({
       aihubmix: { stored: true, hint: '4Wd1' },
+      groq: { stored: false, hint: null },
       nvidia: { stored: false, hint: null },
     });
     const provider = await page.evaluate(() => window.adle!.core.invoke('provider.status'));
@@ -59,6 +60,7 @@ test.describe('configuring the AI provider', () => {
     await expect(providerCard(second.page, 'AIHubMix')).toContainText('No key');
     expect(await second.page.evaluate(() => window.adle!.provider.keyState())).toEqual({
       aihubmix: { stored: false, hint: null },
+      groq: { stored: false, hint: null },
       nvidia: { stored: false, hint: null },
     });
     await expect

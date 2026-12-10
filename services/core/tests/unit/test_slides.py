@@ -150,7 +150,20 @@ def test_a_slide_with_nothing_that_can_be_drawn_is_refused() -> None:
 
 
 def test_a_script_without_steps_shows_everything_at_once() -> None:
-    slide = compile_slide({"elements": [{"id": "rule", "kind": "math", "tex": "a^2 + b^2 = c^2"}]})
+    slide = compile_slide(
+        {
+            "elements": [
+                {"id": "rule", "kind": "math", "tex": "a^2 + b^2 = c^2"},
+                {
+                    "id": "next",
+                    "kind": "math",
+                    "tex": "c^2 = a^2 + b^2",
+                    "place": {"below": "rule"},
+                },
+                {"id": "turn", "kind": "arrow", "from": "rule", "to": "next"},
+            ]
+        }
+    )
     assert slide.steps == 1
     assert "Write(self.e['rule'])" in slide.source
 
@@ -193,7 +206,8 @@ def test_colors_in_a_formula_are_the_stage_s_hues() -> None:
                     "id": "rule",
                     "kind": "math",
                     "tex": "\\frac{\\color{yellow}{1}}{\\color{blue}{2}}",
-                }
+                },
+                {"id": "case", "kind": "die", "face": 2, "place": "left"},
             ]
         }
     )
@@ -208,9 +222,10 @@ def test_parts_of_a_formula_and_of_a_sentence_can_be_pointed_at() -> None:
             "elements": [
                 {"id": "rule", "kind": "math", "tex": "{{P(E)}} = {{\\frac{1}{2}}}"},
                 {"id": "s", "kind": "words", "text": "The quick brown fox."},
+                {"id": "case", "kind": "coin", "face": "H", "place": "right"},
             ],
             "steps": [
-                [{"show": ["rule", "s"]}],
+                [{"show": ["rule", "s", "case"]}],
                 [{"color": "rule.2", "to": "green"}, {"highlight": "s.quick brown"}],
                 [{"color": ["s.fox", "s.1"], "to": "blue"}],
             ],
@@ -282,8 +297,11 @@ CONTEXT = LessonContext(
 )
 
 VISUAL = {
-    "elements": [{"id": "rule", "kind": "math", "tex": "x^2", "place": "center"}],
-    "steps": [[{"show": "rule"}]],
+    "elements": [
+        {"id": "case", "kind": "shape", "shape": "square", "place": "left"},
+        {"id": "rule", "kind": "math", "tex": "x^2", "place": "center"},
+    ],
+    "steps": [[{"show": "case"}], [{"show": "rule"}]],
 }
 
 
@@ -459,8 +477,11 @@ def test_a_summary_or_a_worked_example_may_show_its_point_in_its_slide(kind: str
         "problem": "Work out $2 + 3$." if kind == "worked_example" else None,
         "beats": [{"say": "It comes to [five]."}],
         "visual": {
-            "elements": [{"id": "sum", "kind": "math", "tex": "2 + 3 = 5"}],
-            "steps": [[{"show": "sum"}], [{"highlight": "sum"}]],
+            "elements": [
+                {"id": "count", "kind": "number", "value": 5, "place": "left"},
+                {"id": "sum", "kind": "math", "tex": "2 + 3 = 5"},
+            ],
+            "steps": [[{"show": ["count", "sum"]}], [{"highlight": "sum"}]],
         },
     }
     compiled = compile_lesson(parse_lesson_draft(draft), CONTEXT)
@@ -624,12 +645,13 @@ def test_a_case_and_its_formula_shown_at_once_with_no_steps_become_two_steps() -
     assert "Write(self.e['rule'])" in _step_of(slide.source, 1)
 
 
-def test_a_slide_of_formulas_alone_keeps_its_first_step() -> None:
+def test_a_slide_that_opens_on_two_formulas_keeps_its_first_step() -> None:
     slide = compile_slide(
         {
             "elements": [
                 {"id": "a", "kind": "math", "tex": "2x + 3 = 7"},
                 {"id": "b", "kind": "math", "tex": "2x = 4", "place": {"below": "a"}},
+                {"id": "turn", "kind": "arrow", "from": "a", "to": "b"},
             ],
             "steps": [[{"show": ["a", "b"]}]],
         }
@@ -667,8 +689,9 @@ def test_a_sentence_that_shares_little_with_another_is_written_as_itself(
             "elements": [
                 {"id": "a", "kind": "words", "place": "top", "text": first},
                 {"id": "b", "kind": "words", "place": "bottom", "text": second},
+                {"id": "case", "kind": "dot", "place": "right"},
             ],
-            "steps": [[{"show": "a"}], [{"show": "b"}]],
+            "steps": [[{"show": ["a", "case"]}], [{"show": "b"}]],
         }
     )
     assert "TransformMatchingTex" not in slide.source
