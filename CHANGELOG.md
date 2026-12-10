@@ -5,6 +5,21 @@ and versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.2.4] - 2026-12-10
+
+Groq is a third AI provider, for when you want answers faster, and a slide always has a
+drawing now instead of words alone.
+
+### Added
+
+- **Groq as a third AI provider.** Choose Groq in **Settings → AI provider**, or leave it
+  on automatic: with a Groq key, Groq writes what you wait for (a question, a list of
+  concepts, a lesson) and NVIDIA NIM writes films and pictures. Adle keeps to Groq's own
+  limits, 25 requests a minute and 1,000 a day.
+- **A slide always has a drawing.** A slide of words and formulas alone is refused and
+  drawn again, so every part shows a shape, a chart, an axes, a timeline or another
+  picture beside the words.
+
 ## [0.2.3] - 2026-11-26
 
 A film now opens on its list of chapters, laid out to fit the screen, and its voice
