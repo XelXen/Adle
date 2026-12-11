@@ -5,7 +5,7 @@ writes each chapter as a scene file (``generation.prompts.film_chapter_request``
 writes everything else: the voice the film is read in (which also shuts the network out of
 the engine's process), the file that gives a chapter that voice so that it can be looked at
 alone, the file that plays every chapter in turn as one film, the film's opening, and a
-chapter told in words when a model's would not run. A model's file is never changed and
+chapter Adle draws itself when a model's would not run. A model's file is never changed and
 never joined to another: each chapter is a module of its own, so that one chapter's names
 cannot touch another's, and each begins on an empty stage with the camera as it was.
 """
@@ -26,7 +26,7 @@ MIN_LINES = 8
 MAX_MENDS = 3
 #: The most chapters a film has.
 MAX_CHAPTERS = 60
-#: The most points a chapter told in words brings up, one at a time.
+#: The most points a chapter Adle draws brings up, one at a time.
 MAX_POINTS = 5
 
 VOICE_MODULE = "adle_voice"
@@ -243,9 +243,18 @@ def film_source(titles: Sequence[str]) -> str:
     )
 
 
-# -- a chapter in words ----------------------------------------------------------------------
+# -- a chapter Adle draws itself -------------------------------------------------------------
 
 _NOT_SPOKEN = re.compile(r"https?://\S+|[\[\]$\\<>{}`#|^_~*]")
+
+#: The line a chapter's points are marked along (ADR-081): how far above the middle it lies,
+#: and how far it reaches to either side. A dot for each point sits on it, and the point is
+#: said as its dot is filled. A chapter always has a drawing, never words alone.
+STEPS_Y = 2.4
+STEPS_REACH = 4.4
+#: The widest a row of a point's words is set, and how many rows it takes.
+POINT_WIDTH = 44
+POINT_ROWS = 3
 
 
 def spoken(text: str, limit: int = 300) -> str:
@@ -265,46 +274,67 @@ def _shown(text: str, width: int = 44, lines: int = 3) -> list[str]:
 
 
 @dataclass(frozen=True, slots=True)
-class PlainChapter:
+class DrawnChapter:
     source: str
     #: What it says, a line at a time.
     lines: tuple[str, ...]
 
 
-def plain_chapter(title: str, points: Sequence[str], opening: str | None = None) -> PlainChapter:
-    """A chapter in words, written by Adle: its title, and its points brought up one at a
-    time as each is said. What a film opens with, and what it falls back on when a model's
-    chapter would not run. What the course says is put into it only as quoted text."""
+def drawn_chapter(title: str, points: Sequence[str], opening: str | None = None) -> DrawnChapter:
+    """A chapter Adle draws itself: its title, a line across the stage with a step for each
+    of its points, and each point brought up as its step is filled. There is a drawing on
+    every stage, so a chapter is never words alone (ADR-081). What a film falls back on when
+    a model's chapter would not run. What the course says is put into it only as quoted
+    text."""
     first = spoken(opening or f"Next: {title}.") or "Next, a new chapter."
     lines = [first]
     heading = _shown(title, 40, 1)[0] or "Next chapter"
-    body = [
-        f"        title = m.Text({json.dumps(heading)}, font_size=44)",
-        "        title.to_edge(m.UP, buff=0.5)",
-        f"        self.say({json.dumps(first)}, m.Write(title))",
-        "        rows = m.VGroup()",
-    ]
+    kept: list[tuple[str, list[str]]] = []
     for point in list(points)[:MAX_POINTS]:
         line = spoken(point)
-        shown = [row for row in _shown(point) if row]
-        if not line or not shown:
-            continue
-        lines.append(line)
-        texts = ", ".join(f"m.Text({json.dumps(row)}, font_size=30)" for row in shown)
+        rows = [row for row in _shown(point, POINT_WIDTH, POINT_ROWS) if row]
+        if line and rows:
+            lines.append(line)
+            kept.append((line, rows))
+    marks = [
+        round(-STEPS_REACH + 2 * STEPS_REACH * index / (len(kept) - 1), 2) if len(kept) > 1 else 0.0
+        for index in range(len(kept))
+    ]
+    dots = (
+        "".join(
+            f"            m.Dot(color=m.GRAY).move_to([{mark}, {STEPS_Y}, 0]),\n" for mark in marks
+        )
+        or f"            m.Dot(color=m.GRAY).move_to([0, {STEPS_Y}, 0]),\n"
+    )
+    body = [
+        f"        title = m.Text({json.dumps(heading)}, font_size=44).to_edge(m.UP, buff=0.5)",
+        f"        steps = m.Line([{-STEPS_REACH}, {STEPS_Y}, 0], [{STEPS_REACH}, {STEPS_Y}, 0], "
+        "color=m.GRAY)",
+        "        marks = m.VGroup(",
+        dots.rstrip("\n"),
+        "        )",
+        f"        self.say({json.dumps(first)}, m.FadeIn(m.VGroup(title, steps, marks)))",
+    ]
+    for index, (line, rows) in enumerate(kept, start=1):
+        texts = "".join(f"            m.Text({json.dumps(row)}, font_size=30),\n" for row in rows)
         body += [
-            f"        row = m.VGroup({texts}).arrange(m.DOWN, aligned_edge=m.LEFT, buff=0.15)",
-            "        rows.add(row)",
-            "        rows.arrange(m.DOWN, aligned_edge=m.LEFT, buff=0.45).move_to([0, -0.4, 0])",
-            f"        self.say({json.dumps(line)}, m.FadeIn(row))",
+            f"        step_{index} = m.Dot(color=m.TEAL).move_to([{marks[index - 1]}, "
+            f"{STEPS_Y}, 0])",
+            f"        words_{index} = m.VGroup(",
+            texts.rstrip("\n"),
+            "        ).arrange(m.DOWN, aligned_edge=m.LEFT)",
+            f"        words_{index}.move_to([0, -0.4, 0])",
+            f"        self.say({json.dumps(line)}, "
+            f"m.FadeIn(m.VGroup(step_{index}, words_{index})))",
         ]
     body.append("        self.wait(0.6)")
     source = (
-        '"""Adle\'s: a chapter in words."""\n'
+        '"""Adle\'s: a chapter Adle draws, a step at a time."""\n'
         "import manimgx as m\n\n\n"
         f"class {CHAPTER_SCENE}(m.Scene):\n"
         "    def construct(self):\n" + "\n".join(body) + "\n"
     )
-    return PlainChapter(source=source, lines=tuple(lines))
+    return DrawnChapter(source=source, lines=tuple(lines))
 
 
 #: How an opening lists a film's chapters (ADR-079): up to this many to a column, and this
@@ -340,7 +370,7 @@ def _entry(number: int, title: str, width: int) -> str:
     return f"{number}. A chapter" if text_problem(entry) else entry
 
 
-def opening_chapter(course: str, titles: Sequence[str]) -> PlainChapter:
+def opening_chapter(course: str, titles: Sequence[str]) -> DrawnChapter:
     """What a film opens with (ADR-079): the course's name, and its chapters as an index, a
     screen of them at a time where there are many, every screen set at one size that fits.
     It is said in two lines, never chapter by chapter: what the film goes through and in
@@ -404,7 +434,7 @@ def opening_chapter(course: str, titles: Sequence[str]) -> PlainChapter:
         f"class {CHAPTER_SCENE}(m.Scene):\n"
         "    def construct(self):\n" + "\n".join(body) + "\n"
     )
-    return PlainChapter(source=source, lines=(first, second) if pages else (first,))
+    return DrawnChapter(source=source, lines=(first, second) if pages else (first,))
 
 
 # -- the words of a film, as it was rendered ---------------------------------------------------

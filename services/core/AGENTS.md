@@ -187,6 +187,11 @@ everything and decides nothing.
 - **Learner knowledge** changes only through `LearnerService.record`. `learner_observations` is
   append-only and is the source of truth; `learner_concept_states` is derived and rebuildable.
   Never update a state row by hand.
+- **A part that teaches with a picture keeps one** (ADR-080, ADR-082). A slide with no
+  drawing is refused. When a scene never comes, a provider goes away, or a lesson cannot
+  take a picture, draw the part from its own words with `generation.slides.own_slide` and
+  say "Adle drew it": do not turn the part into an explanation. Only a part that cannot
+  take any scene at all is said in words.
 - **A lesson is stored only through `lessons.bundle.parse_bundle`**, then
   `LessonService.store`. Never build a `LessonBundle` from input by hand, and never trust what
   input says about a scene: `inspect_scene` computes it. `LessonService.get` re-checks scenes
@@ -304,9 +309,10 @@ everything and decides nothing.
   line with fewer spans than animations is sent back, never guessed. A chapter is asked
   for once and sent back `script.MAX_MENDS` times at most, told the policy's or the
   engine's findings (`report.findings`, by the chapter's own line); the version that ran
-  with the least wrong is kept, and one that never ran is told in words
-  (`script.plain_chapter`, which quotes the course's words only through
-  `policy.text_problem`). **The opening is an index, said in two lines** (ADR-079,
+  with the least wrong is kept, and one that never ran is drawn by Adle itself
+  (`script.drawn_chapter`: its title, a line across the stage with a step for each of its
+  points, and each point said as its step is filled, so no stage is words alone, ADR-081;
+  it quotes the course's words only through `policy.text_problem`). **The opening is an index, said in two lines** (ADR-079,
   `script.opening_chapter`): the chapters numbered, ten to a column and two columns to a
   screen, each column one `Paragraph`, every screen at one size that fits, a long title
   cut at a word; never a chapter's title read out. **Every line of the film's voice ends

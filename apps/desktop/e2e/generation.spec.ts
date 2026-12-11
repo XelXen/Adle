@@ -690,7 +690,7 @@ test.describe('generation with the AI provider', () => {
     await close(session);
   });
 
-  test('a picture that breaks twice is said in words, and the learner is told', async ({
+  test('a picture that breaks twice is drawn by Adle, and the learner is told', async ({
     profileDir,
   }) => {
     test.setTimeout(180_000);
@@ -699,6 +699,7 @@ test.describe('generation with the AI provider', () => {
     await createCourse(page, 'Calculus refresher', { topic: 'Limits.' });
     await addConcept(page, 'Limits');
     const limits = detail(page, 'Limits');
+    const lessons = limits.getByRole('list', { name: 'Lessons for this concept' });
 
     provider.queue(cannedAnswer('lesson'), BROKEN_SCENE, BROKEN_SCENE);
     await limits.getByRole('button', { name: 'Create a lesson with AI' }).click();
@@ -708,7 +709,7 @@ test.describe('generation with the AI provider', () => {
     const about = page.getByRole('status').filter({ hasText: 'About the lesson' });
     await expect(about).toBeVisible({ timeout: 60_000 });
     await expect(about).toContainText(
-      'The picture for “The weighted sum” couldn’t be made, so that part is explained in words.',
+      'The AI’s picture for “The weighted sum” didn’t come, so Adle drew it.',
     );
     // Two tries at the first picture and no more, then the second picture.
     expect(provider.requests.map((request) => request.kind)).toEqual([
@@ -717,6 +718,12 @@ test.describe('generation with the AI provider', () => {
       'scene',
       'scene',
     ]);
+    // The part keeps a picture: Adle's own, drawn from the part's words (ADR-082).
+    await lessons.getByRole('button', { name: /^Start lesson/ }).click();
+    await page.getByRole('button', { name: 'Continue', exact: true }).click();
+    const drawn = page.getByRole('figure', { name: 'The weighted sum' });
+    await expect(drawn).toBeVisible({ timeout: 30_000 });
+    await expect(drawn.getByText('Couldn’t show the animation')).toHaveCount(0);
     await close(session);
   });
 

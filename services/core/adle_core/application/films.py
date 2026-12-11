@@ -11,7 +11,7 @@ wait, and it is made in a lane of its own:
    it, lies over other words or under a line, or goes past the edge is found, by the line
    of the file. What was found is told to the model, and the file sent back to be mended,
    up to ``MAX_MENDS`` times. The version that ran with the least wrong is kept; a chapter
-   whose every version was refused or stopped is told in words by Adle instead. Where a
+   whose every version was refused or stopped is drawn by Adle itself instead. Where a
    model that sees pictures can be asked, a chapter's storyboard (the screen at the end of
    each animation) is looked over once, and what it sees is told to the writer in the same
    way (ADR-066).
@@ -95,9 +95,12 @@ logger = logging.getLogger(__name__)
 KIND_FILM_SETUP = "film_setup"
 
 #: A chapter's state: still to be written, being written now, written by a model and
-#: checked, or told in words by Adle because no version of a model's would run. A chapter
+#: checked, or drawn by Adle itself because no version of a model's would run. A chapter
 #: being written when the work stopped is waiting again.
-WAITING, WRITING, WRITTEN, IN_WORDS = "waiting", "writing", "written", "in_words"
+WAITING, WRITING, WRITTEN, DRAWN = "waiting", "writing", "written", "drawn"
+#: What a chapter Adle drew itself was called before 0.2.5, and is read as ``DRAWN``: a film
+#: made then is read the way it is made now.
+_WORDS_BEFORE = "in_words"
 #: The most chapters written at once, where the provider that writes them takes several
 #: requests at once (ADR-068, ADR-077): each is minutes of a model's work, and they do not
 #: depend on each other's words. Five at NVIDIA, which takes six: see ``chapters_at_once``.
@@ -224,12 +227,12 @@ class _Chapter:
     def read(cls, raw: object) -> _Chapter | None:
         if not isinstance(raw, dict) or not isinstance(raw.get("title"), str):
             return None
-        state = raw.get("state")
+        state = DRAWN if raw.get("state") == _WORDS_BEFORE else raw.get("state")
         lines = raw.get("lines")
         return cls(
             concept_id=raw.get("concept_id") if isinstance(raw.get("concept_id"), str) else None,
             title=raw["title"],
-            state=state if state in (WAITING, WRITING, WRITTEN, IN_WORDS) else WAITING,
+            state=state if state in (WAITING, WRITING, WRITTEN, DRAWN) else WAITING,
             by=str(raw.get("by") or ""),
             problems=int(raw.get("problems") or 0),
             lines=[line for line in lines if isinstance(line, str)]
@@ -275,7 +278,7 @@ class _AtWork:
             self._report(stage)
 
     def done(self, index: int) -> None:
-        """The chapter is written (or told in words): its line goes, and the count is said."""
+        """The chapter is written (or drawn by Adle): its line goes, and the count is said."""
         with self._lock:
             self._lines.pop(index, None)
             self._report(None)
@@ -832,13 +835,13 @@ class FilmService:
                 done=lambda: written_so_far[0],
             )
             if made is None:
-                plain = script.plain_chapter(
+                drawn = script.drawn_chapter(
                     concept.title,
                     [objective.statement for objective in concept.objectives]
                     or [concept.summary or concept.title],
                 )
-                state, by, problems, lines = IN_WORDS, "adle", 0, list(plain.lines)
-                source = plain.source
+                state, by, problems, lines = DRAWN, "adle", 0, list(drawn.lines)
+                source = drawn.source
             else:
                 state, by, problems, lines = WRITTEN, "model", made.problems, made.lines
                 source = made.source
@@ -1223,7 +1226,7 @@ class FilmService:
         replaced: Callable[[_Chapter], None],
     ) -> Report:
         """The film put together and looked at whole. A chapter that ran alone and stops
-        here is told in words instead (``replaced`` records what it says), and the film is
+        here is drawn by Adle instead (``replaced`` records what it says), and the film is
         looked at again."""
         for _ in range(len(chapters) + 1):
             context.check_cancelled()
@@ -1260,15 +1263,15 @@ class FilmService:
             if position < 1 or position > len(chapters):
                 raise FilmEngineError("The film couldn’t be put together. Try again.")
             chapter, concept = chapters[position - 1], concepts[position - 1]
-            plain = script.plain_chapter(
+            drawn = script.drawn_chapter(
                 concept.title,
                 [objective.statement for objective in concept.objectives]
                 or [concept.summary or concept.title],
             )
-            (kept / f"{concept.id}.py").write_text(plain.source, encoding="utf-8")
-            chapter.state, chapter.by, chapter.problems = IN_WORDS, "adle", 0
-            chapter.lines = list(plain.lines)
-            logger.info("film.chapter_in_words_when_joined position=%s", position)
+            (kept / f"{concept.id}.py").write_text(drawn.source, encoding="utf-8")
+            chapter.state, chapter.by, chapter.problems = DRAWN, "adle", 0
+            chapter.lines = list(drawn.lines)
+            logger.info("film.chapter_drawn_when_joined position=%s", position)
             replaced(chapter)
         raise FilmEngineError("The film couldn’t be put together. Try again.")
 
@@ -1280,11 +1283,11 @@ class FilmService:
         authors: dict[str, Any],
     ) -> list[str]:
         notes: list[str] = []
-        in_words = sum(1 for chapter in chapters if chapter.state == IN_WORDS)
-        if in_words:
+        drawn = sum(1 for chapter in chapters if chapter.state == DRAWN)
+        if drawn:
             notes.append(
-                f"{_count(in_words, 'chapter')} {'is' if in_words == 1 else 'are'} told in "
-                "words: no version the AI wrote would run."
+                f"{_count(drawn, 'chapter')} {'is' if drawn == 1 else 'are'} drawn by Adle: "
+                "no version the AI wrote would run."
             )
         untidy = sum(1 for chapter in chapters if chapter.state == WRITTEN and chapter.problems)
         if untidy:

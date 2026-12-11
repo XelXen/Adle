@@ -788,6 +788,26 @@ the session's scratch folder (`real/run1/` to `real/run3/`).
 
 **Asked for by the owner on 2026-11-26, after 0.2.2: done, and released in 0.2.3.**
 
+**Asked for by the owner on 2026-12-10, after 0.2.4: done, and released in 0.2.5.**
+
+- **Done (ADR-081): "just never let anything be 'told in words' it always needs
+  drawings".** A film chapter no version of a model's would run is drawn by Adle itself
+  (`script.drawn_chapter`): its title, a line across the stage with a dot for each of its
+  points, and each point said as its dot is filled, so every stage has a drawing. Its state
+  is `drawn` in the API (a film made before says `in_words`, read as `drawn`), and the app
+  says "Drawn by Adle" of it. Tests: the core's film and film-policy tests PASS, as do the
+  renderer's film tests, `npm run typecheck`, ruff, ruff format and mypy. The chapter it
+  writes was read: `script.drawn_chapter` returns a file the policy passes. Not run: a real
+  film maker making it (the film maker is set up outside the repository).
+- **Done (ADR-082): "a picture should always be drawn if previous attempt fails".** A
+  lesson part whose picture the model could not give keeps one: `own_slide` draws its title
+  and its narration beats as a timeline (a named circle for one beat), used where a scene, a
+  figure or a trial is lost; the note says "The AI's picture for “…” didn't come, so Adle
+  drew it." and the part stays a `visualization`, so `pictures_made` counts it. Tests: the
+  core's slide, generation, lesson-figure, before-pictures, scene-trial and film tests PASS;
+  ruff, ruff format and mypy PASS. Not run: a real provider making it (no test may call one),
+  and a person watching it in the app.
+
 **Asked for by the owner on 2026-12-10: done, and released in 0.2.4.**
 
 - **Done (ADR-080): "add groq to model providers and use qwen/qwen3.8-27b from it … nvidia

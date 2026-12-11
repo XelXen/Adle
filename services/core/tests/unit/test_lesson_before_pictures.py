@@ -201,7 +201,7 @@ def test_each_picture_is_added_when_it_is_drawn(
     assert services.jobs.wait(job_id, timeout=30).status == "succeeded"
 
 
-def test_a_picture_that_cannot_be_drawn_is_said_in_words_and_no_longer_waited_for(
+def test_a_picture_that_cannot_be_drawn_is_drawn_by_adle_and_no_longer_waited_for(
     keyed: TestClient, services: Services, provider: FakeProvider
 ) -> None:
     _, concept = a_concept(keyed)
@@ -217,18 +217,17 @@ def test_a_picture_that_cannot_be_drawn_is_said_in_words_and_no_longer_waited_fo
             lambda snapshot: bool(snapshot.result) and snapshot.result["pictures_pending"] == 1,
         )
         assert job.result["notes"] == [
-            "The picture for “The weighted sum” couldn’t be made, so that part is explained "
-            "in words."
+            "The AI’s picture for “The weighted sum” didn’t come, so Adle drew it."
         ]
         loaded = keyed.get(f"/v1/lessons/{job.result['lesson_id']}").json()
         assert loaded["pending_scene_ids"] == ["scn_2"]
         part = loaded["lesson"]["segments"][1]
-        assert (part["type"], part["title"]) == ("explanation", "The weighted sum")
-        assert part.get("scene") is None
+        assert (part["type"], part["title"]) == ("visualization", "The weighted sum")
+        assert part["scene"]["scene_id"] == "scn_1"
     finally:
         second.release.set()
     done = services.jobs.wait(job_id, timeout=30)
-    assert (done.status, done.result["pictures_made"]) == ("succeeded", 1)
+    assert (done.status, done.result["pictures_made"]) == ("succeeded", 2)
 
 
 def test_stopping_once_there_is_a_lesson_stops_the_pictures_and_keeps_the_lesson(

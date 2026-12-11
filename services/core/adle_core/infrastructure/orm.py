@@ -654,7 +654,8 @@ class Film(Base):
     title: Mapped[str] = mapped_column(Text, nullable=False)
     #: Its chapters, in order: ``[{"concept_id", "title", "state", "by", "problems",
     #: "lines"}]``; ``state`` is ``waiting``, ``written`` (by a model, checked) or
-    #: ``in_words`` (by Adle, when a model's would not run).
+    #: ``drawn`` (by Adle, when a model's would not run; films made before 0.2.5 say
+    #: ``in_words``, and are read as ``drawn``).
     chapters: Mapped[list[Any]] = mapped_column(JSON, nullable=False, default=list)
     #: The voice it is read in, when it is read in one: its size and how it is asked for.
     voice: Mapped[dict[str, Any] | None] = mapped_column(JSON)

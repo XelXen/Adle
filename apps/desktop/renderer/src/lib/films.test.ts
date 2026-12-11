@@ -40,7 +40,7 @@ function film(patch: Partial<Film> = {}): Film {
     id: `flm_${'1'.repeat(20)}`,
     status: 'ready',
     title: 'Area and volume',
-    chapters: [chapter('written', 8), chapter('in_words', 60)],
+    chapters: [chapter('written', 8), chapter('drawn', 60)],
     voice: null,
     seconds: 120,
     size: 4000,
@@ -97,7 +97,7 @@ describe('a film’s chapters', () => {
   it('says how each stands, and which is being written', () => {
     expect(chapterState(chapter('written'))).toBe('Written and checked');
     expect(chapterState(chapter('written', null, 2))).toBe('Written, with a little overlap');
-    expect(chapterState(chapter('in_words'))).toBe('Told in words');
+    expect(chapterState(chapter('drawn'))).toBe('Drawn by Adle');
     // Several at once, where the provider takes several requests at once (ADR-068).
     expect(chapterState(chapter('writing'))).toBe('Being written');
     expect(chapterState(chapter('waiting'))).toBe('Waiting');

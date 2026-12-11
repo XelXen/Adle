@@ -222,7 +222,7 @@ def test_a_picture_that_fails_its_trial_is_written_again_told_what_went_wrong(
     assert job.result["notes"] == []
 
 
-def test_a_picture_that_fails_twice_is_said_in_words(
+def test_a_picture_that_fails_twice_is_drawn_by_adle(
     client: TestClient, services: Services, provider: FakeProvider
 ) -> None:
     provider.queue(LESSON)
@@ -230,12 +230,13 @@ def test_a_picture_that_fails_twice_is_said_in_words(
     with App(services, [failure, failure]):
         job = write_a_lesson(client, services)
     assert provider.kinds() == ["lesson", "scene", "scene", "scene"]
-    assert job.result["pictures_made"] == 1
+    # The part keeps a picture, drawn by Adle itself (ADR-082).
+    assert job.result["pictures_made"] == 2
     assert job.result["notes"] == [
-        "The picture for “The weighted sum” couldn’t be made, so that part is explained in words."
+        "The AI’s picture for “The weighted sum” didn’t come, so Adle drew it."
     ]
     lesson = client.get(f"/v1/lessons/{job.result['lesson_id']}").json()
-    assert [scene["id"] for scene in lesson["scenes"]] == ["scn_2"]
+    assert [scene["id"] for scene in lesson["scenes"]] == ["scn_1", "scn_2"]
 
 
 def test_without_the_app_to_try_them_pictures_are_kept_untried(

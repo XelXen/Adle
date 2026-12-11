@@ -280,10 +280,10 @@ def test_text_a_chapter_may_hold() -> None:
         ("A" * 500, ["B" * 2000] * 9),
     ],
 )
-def test_a_chapter_in_words_always_passes_whatever_the_course_says(
+def test_a_chapter_adle_draws_always_passes_whatever_the_course_says(
     title: str, points: list[str]
 ) -> None:
-    chapter = script.plain_chapter(title, points)
+    chapter = script.drawn_chapter(title, points)
     report = check_chapter_source(chapter.source)
     assert report.ok, report.violations
     assert len(report.lines) == len(chapter.lines)

@@ -517,7 +517,7 @@ def test_a_rejected_scene_is_asked_for_once_more_with_what_was_wrong(
     assert job["result"]["notes"] == []
 
 
-def test_a_scene_that_fails_twice_costs_the_picture_not_the_lesson(
+def test_a_scene_that_fails_twice_is_drawn_by_adle(
     keyed: TestClient, services: Services, provider: FakeProvider
 ) -> None:
     course = topic_course(keyed)
@@ -530,15 +530,16 @@ def test_a_scene_that_fails_twice_costs_the_picture_not_the_lesson(
     # Two tries for the first picture, one for the second. Never a third try.
     assert provider.kinds() == ["lesson", "scene", "scene", "scene"]
     result = job["result"]
-    assert (result["pictures_planned"], result["pictures_made"]) == (2, 1)
+    # The part keeps a picture: Adle draws it itself (ADR-082).
+    assert (result["pictures_planned"], result["pictures_made"]) == (2, 2)
     assert result["notes"] == [
-        "The picture for “The weighted sum” couldn’t be made, so that part is explained in words."
+        "The AI’s picture for “The weighted sum” didn’t come, so Adle drew it."
     ]
     loaded = keyed.get(f"/v1/lessons/{result['lesson_id']}").json()
-    assert [scene["id"] for scene in loaded["scenes"]] == ["scn_2"]
+    assert [scene["id"] for scene in loaded["scenes"]] == ["scn_1", "scn_2"]
     part = loaded["lesson"]["segments"][1]
-    assert (part["type"], part["title"]) == ("explanation", "The weighted sum")
-    assert part.get("scene") is None
+    assert (part["type"], part["title"]) == ("visualization", "The weighted sum")
+    assert part["scene"]["scene_id"] == "scn_1"
 
 
 def test_something_to_try_that_came_out_as_something_to_watch_is_kept_as_that(
@@ -576,11 +577,17 @@ def test_if_the_provider_goes_away_after_the_lesson_is_written_the_lesson_is_kep
     assert job["status"] == "succeeded", job
     # One try per picture: a network failure is not retried.
     assert provider.kinds() == ["lesson", "scene", "scene"]
-    assert job["result"]["pictures_made"] == 0
-    assert len(job["result"]["notes"]) == 2
+    # Each part keeps a picture, drawn by Adle itself (ADR-082).
+    assert job["result"]["pictures_made"] == 2
+    assert job["result"]["notes"] == [
+        "The AI’s picture for “The weighted sum” didn’t come, so Adle drew it.",
+        "The AI’s picture for “Change a weight” didn’t come, so Adle drew it.",
+        # Adle's own picture cannot be operated: it is an animation.
+        "“Change a weight” was meant to be interactive, but came out as an animation.",
+    ]
     loaded = keyed.get(f"/v1/lessons/{job['result']['lesson_id']}").json()
-    assert loaded["scenes"] == []
-    assert all(segment.get("scene") is None for segment in loaded["lesson"]["segments"])
+    assert [scene["id"] for scene in loaded["scenes"]] == ["scn_1", "scn_2"]
+    assert all(loaded["lesson"]["segments"][index].get("scene") is not None for index in (1, 3))
 
 
 @pytest.mark.parametrize(

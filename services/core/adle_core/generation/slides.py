@@ -713,7 +713,7 @@ _THEORY = frozenset({"math", "box"})
 _CASES = frozenset(KINDS) - _THEORY - {"text", "label", "param"} - _LINKS
 #: Kinds that are a drawing of something and not words: a slide has at least one (ADR-080).
 #: A part whose stage holds only words and formulas is not a picture, and is not shown as
-#: one: its part is said in words, or drawn as a figure.
+#: one: Adle draws its part from its own words instead (ADR-082).
 _DRAWN = frozenset(KINDS) - {"text", "math", "box", "words", "label", "param"}
 #: Kinds that can come out of the picture ("show" with "from"): one thing, shown whole.
 _ARRIVING = frozenset({"math", "text", "box", "number", "words"})
@@ -4936,6 +4936,45 @@ def _describe(compiler: _Compiler) -> str:
     if len(said) == 1:
         return f"Shows {said[0]}."
     return "Shows " + ", ".join(said[:-1]) + " and " + said[-1] + "."
+
+
+#: How many of a part's steps a picture Adle writes itself draws: a timeline has at least
+#: two ends, and holds at most six.
+OWN_STEPS_MIN = 2
+OWN_STEPS_MAX = 4
+
+
+def own_slide(title: str, steps: Sequence[str]) -> CompiledSlide | None:
+    """A part's picture, drawn by Adle itself from the part's own words (ADR-082): its title,
+    and its steps as a timeline, a step at a time. What a part has when the picture the AI
+    wrote could not be drawn, so that a part is never words alone. None when the part has
+    nothing to draw (no title and no step that can be set)."""
+    named = [" ".join(step.split())[:80] for step in steps if step.strip()][:OWN_STEPS_MAX]
+    heading = " ".join(title.split())[:80]
+    if not heading and not named:
+        return None
+    elements: list[dict[str, Any]] = []
+    if heading:
+        elements.append({"id": "title", "kind": "text", "text": heading, "size": "large"})
+    if len(named) >= OWN_STEPS_MIN:
+        elements.append(
+            {
+                "id": "steps",
+                "kind": "timeline",
+                "events": [
+                    {"at": str(number), "text": step} for number, step in enumerate(named, 1)
+                ],
+            }
+        )
+    else:
+        # One step, or none: a shape with it as its name is still a picture.
+        elements.append(
+            {"id": "idea", "kind": "shape", "shape": "circle", "label": named[0] if named else None}
+        )
+    try:
+        return compile_slide({"elements": elements, "steps": None})
+    except SlideError:
+        return None
 
 
 def compile_slide(raw: object, seconds: Sequence[float] | None = None) -> CompiledSlide:

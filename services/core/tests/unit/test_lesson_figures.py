@@ -125,12 +125,13 @@ def test_a_figure_that_cannot_be_drawn_costs_its_picture_and_not_the_lesson(
     broken = {**GRAPH, "curves": [{"f": "log(x)"}]}  # no value left of zero
     provider.queue(drafted(visualization=broken, explanation=EQUATION))
     result = written(keyed, services)
-    # Not written again for it: one request, and the part is said in words.
+    # Not written again for it: one request, and Adle draws the part itself (ADR-082).
     assert provider.kinds()[0] == "lesson"
     assert "lesson" not in provider.kinds()[1:]
     loaded = keyed.get(f"/v1/lessons/{result['lesson_id']}").json()
     second = loaded["lesson"]["segments"][1]
-    assert second["type"] == "explanation"
+    assert second["type"] == "visualization"
+    assert second["scene"]["scene_id"]
     assert loaded["lesson"]["segments"][0]["scene"]["scene_id"]
 
 

@@ -233,7 +233,7 @@ sequenceDiagram
   loop each picture (at most two)
     G->>Q: complete(one scene file)
     Q-->>G: text + usage
-    G->>G: settle_scene: parse_bundle again,<br/>the picture attached or said in words
+    G->>G: settle_scene: parse_bundle again,<br/>the picture attached, or drawn by Adle itself
   end
   UI->>G: jobs.get (polling): progress, then the final result
 ```

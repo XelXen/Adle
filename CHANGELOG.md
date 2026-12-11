@@ -3,7 +3,19 @@
 User-visible changes to Adle. The format follows [Keep a Changelog](https://keepachangelog.com/),
 and versions follow [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [0.2.5] - 2026-12-11
+
+Nothing a model could not draw is left in words: Adle draws the picture itself.
+
+### Changed
+
+- **A film chapter Adle writes itself is drawn.** When no version a model wrote would run,
+  Adle writes the chapter, and it now has a picture on every stage: a line across the
+  screen with a step for each point, filled as the point is said. The chapter list says
+  "Drawn by Adle" instead of "Told in words".
+- **A lesson part keeps its picture too.** When the AI's picture for a part does not come,
+  or cannot be drawn, Adle draws it from the part's own title and steps. The part stays
+  with a picture, and a note says: "The AI's picture for “…” didn't come, so Adle drew it."
 
 ## [0.2.4] - 2026-12-10
 

@@ -65,7 +65,7 @@ _SAFE_Y = 3.4
 
 
 class FigureError(ValueError):
-    """A figure that cannot be drawn as given. Its part is said in words instead."""
+    """A figure that cannot be drawn as given. Adle draws its part from its own words."""
 
     def __init__(self, problems: Sequence[str]) -> None:
         super().__init__("; ".join(problems))

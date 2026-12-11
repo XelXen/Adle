@@ -17,9 +17,10 @@ model's output:
 The first two are long work and run one at a time. The last two are what the
 learner is sitting and waiting for, and run in the quick lane beside them.
 
-A scene that cannot be made does not cost the learner the lesson: that part is
-kept as words. Everything the model writes goes through the same validation as
-any other lesson before it is stored.
+A scene that cannot be made does not cost the learner the lesson: Adle draws
+that part's picture itself from the part's own words (ADR-082). Everything the
+model writes goes through the same validation as any other lesson before it is
+stored.
 """
 
 from __future__ import annotations
@@ -99,7 +100,7 @@ from adle_core.generation.provider import (
     ProviderKeyMissingError,
     RequestCancelledError,
 )
-from adle_core.generation.slides import slide_script
+from adle_core.generation.slides import own_slide, slide_script
 from adle_core.generation.stream import PartStream
 from adle_core.infrastructure.database import Database
 from adle_core.infrastructure.ids import new_id
@@ -1910,9 +1911,40 @@ class GenerationService:
                             )
                         except (LessonInvalidError, SceneRejectedError) as error:
                             # Drawn, and yet not something this lesson can take. The lesson
-                            # is there already: that part is said in words, as for a picture
-                            # that never came, and the work goes on.
+                            # is there already: Adle draws the part itself, as for a picture
+                            # that never came, and the work goes on (ADR-082).
                             logger.info("generation.scene_unattached code=%s", error.code)
+                    if settled is None:
+                        # The picture the AI wrote did not come, or this lesson could not
+                        # take it: Adle draws the part's picture itself (ADR-082), so that
+                        # no part that teaches with a picture is left in words.
+                        own = own_slide(brief.title, brief.narration)
+                        if own is not None:
+                            try:
+                                own_artifact = inspect_scene(brief.scene_id, "slide", own.source)
+                                settled = self._lessons.settle_scene(
+                                    stored_id,
+                                    brief.scene_id,
+                                    {
+                                        "purpose": own_artifact.purpose,
+                                        "source": own_artifact.source,
+                                    },
+                                )
+                            except (
+                                LessonInvalidError,
+                                SceneRejectedError,
+                                ValidationError,
+                            ) as error:
+                                logger.info(
+                                    "generation.own_picture_unattached error=%s",
+                                    type(error).__name__,
+                                )
+                                settled = None
+                            else:
+                                notes.append(
+                                    f"The AI’s picture for “{brief.title}” didn’t come, so "
+                                    "Adle drew it."
+                                )
                     if settled is None:
                         self._lessons.settle_scene(stored_id, brief.scene_id, None)
                         notes.append(
@@ -2007,8 +2039,8 @@ class GenerationService:
 
         One request, and one more only if the file was refused by the rules or failed when
         it was tried in the app's player (ADR-038); the second is told what went wrong. A
-        file that failed its trial is never kept: a part without its picture is said in
-        words, and a picture that breaks in front of the learner is said in words too, late.
+        file that failed its trial is never kept, and a picture that breaks in front of the
+        learner is never shown; Adle then draws the part itself (ADR-082).
         """
         problems: list[str] = []
         #: The first file, when it passed the rules and failed when it was run.

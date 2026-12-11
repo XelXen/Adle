@@ -226,7 +226,7 @@ def test_a_chapter_still_wrong_after_its_mends_is_kept_at_its_best_and_said(
     assert any("lie over others" in note for note in film["notes"])
 
 
-def test_a_chapter_no_version_of_which_runs_is_told_in_words(
+def test_a_chapter_no_version_of_which_runs_is_drawn_by_adle(
     keyed: TestClient, filming: Services, provider: FakeProvider
 ) -> None:
     course = a_course(keyed, "Area", "Volume")
@@ -235,8 +235,8 @@ def test_a_chapter_no_version_of_which_runs_is_told_in_words(
     film = made(filming, keyed, course)
 
     assert provider.kinds() == ["film"] * 5
-    assert [chapter["state"] for chapter in film["chapters"]] == ["in_words", "written"]
-    assert any("told in words" in note for note in film["notes"])
+    assert [chapter["state"] for chapter in film["chapters"]] == ["drawn", "written"]
+    assert any("drawn by Adle" in note for note in film["notes"])
     cues = [cue["text"] for cue in keyed.get(f"/v1/films/{film['id']}/captions").json()["cues"]]
     assert "Find area by counting." in cues
 
@@ -268,7 +268,7 @@ def test_a_chapter_is_not_blamed_for_a_film_maker_that_starts_cold(
     assert (filming.films._paths.home / "home" / "warm").is_file()
 
 
-def test_a_chapter_that_stops_only_once_joined_is_told_in_words_and_the_film_made(
+def test_a_chapter_that_stops_only_once_joined_is_drawn_by_adle_and_the_film_made(
     keyed: TestClient, filming: Services, provider: FakeProvider
 ) -> None:
     course = a_course(keyed, "Area", "Volume")
@@ -277,7 +277,7 @@ def test_a_chapter_that_stops_only_once_joined_is_told_in_words_and_the_film_mad
     film = made(filming, keyed, course)
 
     assert provider.kinds() == ["film", "film"]
-    assert [chapter["state"] for chapter in film["chapters"]] == ["written", "in_words"]
+    assert [chapter["state"] for chapter in film["chapters"]] == ["written", "drawn"]
 
 
 def test_a_film_stopped_is_unfinished_and_continued_where_it_was_left(

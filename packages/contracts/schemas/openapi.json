@@ -839,7 +839,7 @@
           "problems": { "title": "Problems", "type": "integer" },
           "start": { "anyOf": [{ "type": "number" }, { "type": "null" }], "title": "Start" },
           "state": {
-            "enum": ["waiting", "writing", "written", "in_words"],
+            "enum": ["waiting", "writing", "written", "drawn"],
             "title": "State",
             "type": "string"
           },
@@ -3190,7 +3190,7 @@
       }
     }
   },
-  "info": { "title": "Adle core", "version": "0.2.4" },
+  "info": { "title": "Adle core", "version": "0.2.5" },
   "openapi": "3.1.0",
   "paths": {
     "/v1/concepts/{concept_id}": {

@@ -356,7 +356,7 @@ export interface Film {
 export interface FilmChapter {
   problems: number;
   start: number | null;
-  state: 'waiting' | 'writing' | 'written' | 'in_words';
+  state: 'waiting' | 'writing' | 'written' | 'drawn';
   title: string;
 }
 export interface Job {

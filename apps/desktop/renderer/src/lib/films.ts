@@ -55,7 +55,7 @@ export function chapterState(chapter: FilmChapter, doing?: string): string {
   if (chapter.state === 'written') {
     return chapter.problems > 0 ? 'Written, with a little overlap' : 'Written and checked';
   }
-  if (chapter.state === 'in_words') return 'Told in words';
+  if (chapter.state === 'drawn') return 'Drawn by Adle';
   if (chapter.state === 'writing') return doing ?? 'Being written';
   return 'Waiting';
 }

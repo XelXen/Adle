@@ -35,7 +35,7 @@ from pydantic import (
 )
 
 from adle_core.generation.figures import FigureError, beat_seconds, compile_figure, undoubled
-from adle_core.generation.slides import SlideError, compile_slide
+from adle_core.generation.slides import SlideError, compile_slide, own_slide
 from adle_core.generation.speech import spoken
 from adle_core.lessons.ir import (
     MAX_BEATS,
@@ -761,7 +761,7 @@ class LessonCompiler:
     segments: list[dict[str, Any]] = field(default_factory=list)
     scenes: list[SceneBrief] = field(default_factory=list)
     figures: list[FigureScene] = field(default_factory=list)
-    #: Figures given that could not be drawn as given: their parts are said in words.
+    #: Figures given that could not be drawn as given: Adle draws their parts itself.
     dropped: int = 0
     #: Of the figures, how many are slides (ADR-049).
     slides: int = 0
@@ -919,9 +919,32 @@ class LessonCompiler:
                 )
             elif kind in ("visualization", "interaction"):
                 # No scene was described, or the lesson already has as many as it may ask
-                # for: the part is still worth having as words.
+                # for, or the picture it wrote could not be drawn: Adle draws this part's
+                # picture itself from its own words (ADR-082), so that no part that teaches
+                # with a picture is left in words.
                 described = tidy(segment.scene.description) if segment.scene else None
-                entry = _as_explanation(entry, described)
+                own = (
+                    own_slide(entry["title"], [beat["text"] for beat in narration])
+                    if len(self.figures) - self.slides < MAX_FIGURES_PER_LESSON
+                    else None
+                )
+                if own is None:
+                    entry = _as_explanation(entry, described)
+                else:
+                    if kind == "interaction":
+                        entry.pop("prompt", None)
+                        entry["type"] = kind = "visualization"
+                    described = own.described
+                    entry["scene"] = {"scene_id": scene_id, "fallback_text": described}
+                    figure = FigureScene(
+                        scene_id=scene_id,
+                        segment_id=segment_id,
+                        kind="slide",
+                        title=entry["title"],
+                        description=described,
+                        source=own.source,
+                        interactive=False,
+                    )
 
         entry = _shown_somewhere(entry, segment)
         entry["estimated_seconds"] = _seconds(entry["type"], entry["narration"])
@@ -1100,7 +1123,7 @@ _LONG_DISPLAY = TypeAdapter(LongDisplay)
 def _slide(raw: dict[str, Any], seconds: list[float] | None = None) -> Any:
     """A part's slide, drawn, with its description in words (the model's, or Adle's from
     the script); None when nothing of it can be drawn. A slide is never a reason to write
-    the lesson again: its part is said in words instead."""
+    the lesson again: Adle draws its part from its own words instead (ADR-082)."""
     try:
         drawn = compile_slide(raw, seconds)
     except SlideError:
@@ -1121,7 +1144,7 @@ def _slide(raw: dict[str, Any], seconds: list[float] | None = None) -> Any:
 def _figure(raw: dict[str, Any], narration: list[dict[str, Any]]) -> Any:
     """A part's figure, drawn, with its description in words (the model's, or Adle's from
     the figure's data); None when it cannot be drawn as given. A figure is never a reason
-    to write the lesson again: its part is said in words instead."""
+    to write the lesson again: Adle draws its part from its own words instead (ADR-082)."""
     try:
         drawn = compile_figure(raw, beat_seconds=beat_seconds([beat["text"] for beat in narration]))
     except FigureError:

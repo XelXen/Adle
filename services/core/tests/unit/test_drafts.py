@@ -288,7 +288,7 @@ def test_scenes_become_briefs_for_the_scene_writer() -> None:
     assert reference == {"scene_id": "scn_1", "fallback_text": first.description}
 
 
-def test_a_lesson_asks_for_at_most_two_scenes_and_keeps_the_rest_as_words() -> None:
+def test_a_lesson_asks_for_at_most_two_scenes_and_draws_the_rest_itself() -> None:
     draft = copy.deepcopy(LESSON)
     extra = copy.deepcopy(draft["segments"][1])
     extra["title"] = "A third picture"
@@ -298,10 +298,11 @@ def test_a_lesson_asks_for_at_most_two_scenes_and_keeps_the_rest_as_words() -> N
 
     assert len(result.scenes) == 2
     third = result.lesson["segments"][5]
-    assert third["type"] == "explanation"
-    assert "scene" not in third
-    # What the picture would have shown is put on the board instead.
-    assert third["narration"][0]["show"].startswith("Two inputs on the left")
+    # The part keeps a picture: Adle draws it itself (ADR-082).
+    assert third["type"] == "visualization"
+    assert third["scene"]["scene_id"] == "scn_3"
+    drawn = next(figure for figure in result.figures if figure.scene_id == "scn_3")
+    assert (drawn.kind, drawn.title) == ("slide", "A third picture")
     Lesson.model_validate(result.lesson)
 
 
